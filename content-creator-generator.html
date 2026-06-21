@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creator Spark — Hook, Caption, Idea & Bio Generator</title>
+<style>
+  :root{
+    --pink:#ff5ca8;
+    --purple:#7b5cff;
+    --orange:#ff9d4d;
+    --dark:#1c1530;
+    --light:#fff7fb;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:linear-gradient(135deg,var(--purple),var(--pink) 60%,var(--orange));
+    min-height:100vh;
+    padding:24px 12px 60px;
+    color:var(--dark);
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+  header{text-align:center;color:#fff;margin-bottom:24px;}
+  header h1{font-size:2rem;font-weight:800;letter-spacing:-0.5px;text-shadow:0 2px 10px rgba(0,0,0,.15);}
+  header p{opacity:.92;margin-top:6px;font-size:1rem;}
+  .card{
+    background:var(--card);
+    border-radius:20px;
+    padding:24px;
+    box-shadow:0 20px 40px rgba(30,10,50,.25);
+  }
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+  .tab{
+    flex:1;
+    min-width:120px;
+    text-align:center;
+    padding:10px 8px;
+    border-radius:12px;
+    background:#f4eefc;
+    color:var(--purple);
+    font-weight:700;
+    font-size:.85rem;
+    cursor:pointer;
+    border:2px solid transparent;
+    transition:.15s;
+    user-select:none;
+  }
+  .tab:hover{background:#ece0fb;}
+  .tab.active{background:var(--purple);color:#fff;}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+  select{
+    flex:1;
+    min-width:160px;
+    padding:12px 14px;
+    border-radius:12px;
+    border:2px solid #ece4f7;
+    font-size:.95rem;
+    font-weight:600;
+    color:var(--dark);
+    background:#fbf9fe;
+  }
+  button.generate{
+    background:linear-gradient(135deg,var(--pink),var(--orange));
+    color:#fff;
+    font-weight:800;
+    font-size:1rem;
+    border:none;
+    padding:13px 22px;
+    border-radius:12px;
+    cursor:pointer;
+    box-shadow:0 8px 18px rgba(255,92,168,.35);
+    transition:transform .12s;
+  }
+  button.generate:active{transform:scale(.97);}
+  .output{
+    background:#fbf6ff;
+    border:2px dashed #e3d4f7;
+    border-radius:14px;
+    padding:20px;
+    min-height:90px;
+    font-size:1.08rem;
+    font-weight:600;
+    line-height:1.5;
+    color:var(--dark);
+    margin-bottom:12px;
+    white-space:pre-wrap;
+  }
+  .output.empty{color:#b3a3c9;font-weight:500;font-style:italic;}
+  .row-actions{display:flex;gap:10px;}
+  button.secondary{
+    background:#fff;
+    border:2px solid #ece4f7;
+    color:var(--purple);
+    font-weight:700;
+    padding:10px 16px;
+    border-radius:12px;
+    cursor:pointer;
+    font-size:.9rem;
+  }
+  button.secondary:hover{background:#f4eefc;}
+  .toast{
+    position:fixed;
+    bottom:24px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--dark);
+    color:#fff;
+    padding:10px 18px;
+    border-radius:30px;
+    font-size:.85rem;
+    font-weight:600;
+    opacity:0;
+    transition:.25s;
+    pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  footer{text-align:center;color:#fff;opacity:.85;font-size:.8rem;margin-top:26px;}
+  @media (max-width:480px){
+    header h1{font-size:1.5rem;}
+    .tab{font-size:.75rem;padding:9px 6px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>✨ Creator Spark</h1>
+    <p>Hooks, captions, content ideas & bios — generated on demand.</p>
+  </header>
+
+  <div class="card">
+    <div class="tabs">
+      <div class="tab active" data-tab="hook">🎬 Hooks</div>
+      <div class="tab" data-tab="caption">💬 Captions</div>
+      <div class="tab" data-tab="idea">💡 Ideas</div>
+      <div class="tab" data-tab="bio">🪞 Bios</div>
+    </div>
+
+    <div class="controls">
+      <select id="nicheSelect"></select>
+      <button class="generate" id="genBtn">Generate ⚡</button>
+    </div>
+
+    <div class="output empty" id="output">Pick a niche and tap Generate to get your first result.</div>
+
+    <div class="row-actions">
+      <button class="secondary" id="copyBtn">📋 Copy</button>
+      <button class="secondary" id="anotherBtn">🔁 Generate Another</button>
+    </div>
+  </div>
+
+  <footer>Made with Creator Spark · Refresh ideas anytime, no sign-up required</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- DATA ---------------- */
+const niches = {
+  general: {
+    label: "General / Any Niche",
+    topics: ["growth","productivity","self-improvement","daily life","good habits","mindset shifts","real talk","everyday wins"],
+    actions: ["showing up daily","chasing my goals","building good habits","getting my life together","leveling up","staying consistent"],
+    painPoints: ["feeling stuck","comparing yourself to others","procrastinating","burning out","doubting yourself","feeling behind"],
+    personas: ["creator","dreamer","go-getter","hustler","everyday person"],
+    adjectives: ["unapologetic","authentic","real","relentless","grounded"],
+    hashtags: ["#growthmindset","#dailymotivation","#realtalk","#selfimprovement","#contentcreator","#smallcreator","#creatoreconomy","#growwithme","#consistencyiskey","#mindsetshift","#everydaywins","#liveauthentic"]
+  },
+  fitness: {
+    label: "Fitness & Wellness",
+    topics: ["strength training","mobility","gut health","recovery","home workouts","protein intake","sleep","hydration"],
+    actions: ["training daily","fixing my posture","hitting my macros","building strength","stretching every morning","tracking my workouts"],
+    painPoints: ["skipping leg day","falling off your routine","overtraining","ignoring rest days","comparing your body to others"],
+    personas: ["gym girlie","fitness newbie","home workout warrior","wellness junkie","busy parent who still lifts"],
+    adjectives: ["strong","consistent","unstoppable","disciplined","energized"],
+    hashtags: ["#fitnessmotivation","#gymtok","#wellnessjourney","#strengthtraining","#homeworkout","#fitfam","#healthylifestyle","#fitnessgirl","#progressnotperfection","#mobilitytraining","#gutbiome","#sleephygiene"]
+  },
+  beauty: {
+    label: "Beauty & Skincare",
+    topics: ["skincare routines","glow-up tips","makeup hacks","skin barrier repair","clean beauty","contour","self-care Sundays"],
+    actions: ["double cleansing","layering serums","ditching harsh products","building a routine that works","trying new makeup looks"],
+    painPoints: ["breaking out before an event","overdoing your routine","chasing trends instead of results","wasting money on products that don't work"],
+    personas: ["skincare girlie","makeup lover","glow-up girl","beauty newbie"],
+    adjectives: ["glowing","radiant","effortless","flawless","dewy"],
+    hashtags: ["#skincareroutine","#glowup","#beautytok","#cleanbeauty","#skinbarrier","#makeuphacks","#selfcaresunday","#skincaretips","#glowingskin","#beautyhacks"]
+  },
+  fashion: {
+    label: "Fashion & Style",
+    topics: ["capsule wardrobes","outfit formulas","thrifting","color theory","accessorizing","seasonal trends"],
+    actions: ["building a capsule wardrobe","thrifting my whole fit","mixing high and low pieces","dressing for my body type"],
+    painPoints: ["having nothing to wear","overshopping fast fashion","not knowing your style","outgrowing your closet"],
+    personas: ["style girlie","fashion lover","thrift queen","minimalist dresser"],
+    adjectives: ["effortless","elevated","timeless","bold","chic"],
+    hashtags: ["#ootd","#stylehacks","#capsulewardrobe","#thriftfinds","#fashiontok","#outfitinspo","#styletips","#slowfashion","#colortheory","#getdressedwithme"]
+  },
+  business: {
+    label: "Business & Entrepreneurship",
+    topics: ["passive income","personal branding","client acquisition","pricing your services","scaling a small business","content strategy"],
+    actions: ["building my brand","signing new clients","scaling my offer","raising my prices","automating my business"],
+    painPoints: ["undercharging your worth","chasing every trend","burning out as a solo founder","comparing your launch to others"],
+    personas: ["solopreneur","small business owner","freelancer","side hustler","founder"],
+    adjectives: ["strategic","bold","resourceful","driven","intentional"],
+    hashtags: ["#smallbusiness","#entrepreneurlife","#solopreneur","#businesstips","#sidehustle","#personalbranding","#contentstrategy","#passiveincome","#womeninbusiness","#startupgrind"]
+  },
+  food: {
+    label: "Food & Cooking",
+    topics: ["meal prep","30-minute dinners","budget groceries","viral recipes","comfort food","healthy swaps"],
+    actions: ["meal prepping for the week","recreating a viral recipe","cooking on a budget","batch cooking Sundays"],
+    painPoints: ["wasting groceries","eating the same meals on repeat","overspending on takeout","running out of dinner ideas"],
+    personas: ["home cook","busy parent","food creator","budget foodie"],
+    adjectives: ["delicious","easy","budget-friendly","foolproof","comforting"],
+    hashtags: ["#mealprep","#easyrecipes","#foodtok","#homecooking","#budgetmeals","#dinnerideas","#recipeoftheday","#cookingathome","#mealprepsunday","#foodie"]
+  },
+  travel: {
+    label: "Travel & Adventure",
+    topics: ["budget travel","hidden gems","solo travel","packing hacks","travel hacks","off-season trips"],
+    actions: ["traveling on a budget","packing light","exploring solo","planning my next trip","finding hidden gems"],
+    painPoints: ["overpacking","overspending on flights","missing out on local spots","travel burnout"],
+    personas: ["solo traveler","budget backpacker","weekend wanderer","digital nomad"],
+    adjectives: ["wanderlust-driven","spontaneous","adventurous","curious","free-spirited"],
+    hashtags: ["#traveltok","#budgettravel","#solotravel","#hiddengems","#packinghacks","#travelhacks","#wanderlust","#digitalnomad","#travelgram","#offthebeatenpath"]
+  },
+  mindset: {
+    label: "Motivational & Mindset",
+    topics: ["discipline","manifestation","gratitude","resilience","purpose","self-belief"],
+    actions: ["showing up for myself","trusting the process","choosing discipline over motivation","rewriting my story"],
+    painPoints: ["giving up too soon","self-doubt","comparing your timeline","waiting for motivation to strike"],
+    personas: ["dreamer","go-getter","late bloomer","quiet achiever"],
+    adjectives: ["resilient","unstoppable","grounded","fearless","intentional"],
+    hashtags: ["#mindsetmotivation","#manifestation","#discipline","#growthmindset","#selfbelief","#motivationmonday","#resilience","#purpose","#mindovermatter","#trusttheprocess"]
+  }
+};
+
+const numbers = ["3","5","7","10","14","21","30","90","365"];
+const emojis = ["✨","💫","🌸","🔥","💪","🌿","📍","🎯","🌎","🦋"];
+const taglines = [
+  "here to inspire, not just exist",
+  "making magic out of ordinary days",
+  "turning passion into purpose",
+  "sharing the journey, not just the highlights",
+  "here for the wins and the lessons",
+  "building something real, one post at a time",
+  "proof that you can start small and still go far",
+  "documenting the climb, not just the view from the top"
+];
+
+const hookTemplates = [
+  "Nobody talks about %topic% but here's why it changes everything.",
+  "I tried %action% for %number% days — here's what actually happened.",
+  "Stop scrolling if you've been %painPoint%.",
+  "%number% things I wish I knew before I started %action%.",
+  "This is your sign to stop %painPoint% and start %action%.",
+  "POV: you just found out the truth about %topic% the hard way.",
+  "The truth about %topic% that nobody is telling you.",
+  "I wasted %number% years not knowing this about %topic%.",
+  "Wait... did you know %topic% could be this simple?",
+  "Here's the %topic% hack that changed everything for me.",
+  "If you've been %painPoint%, this one's for you.",
+  "Unpopular opinion: most advice about %topic% is overrated. Here's why.",
+  "%number% red flags about %topic% nobody warns you about.",
+  "How I went from %painPoint% to %action% in %number% days.",
+  "This one %topic% mistake is costing you more than you think.",
+  "Save this if you've been %painPoint% lately.",
+  "The one thing every %persona% needs to hear about %topic%.",
+  "I asked %number% %persona%s their secret to %action% — here's what they said."
+];
+
+const captionTemplates = [
+  "%topic% hits different when you finally get it right. %emoji%",
+  "Currently obsessed with %topic% — no regrets. %emoji%",
+  "A little reminder for every %persona% out there: %painPoint% is normal, keep going.",
+  "%number% lessons %topic% taught me this year.",
+  "POV: %action% and loving every second of it.",
+  "This is your sign to start %action% today.",
+  "Behind every %topic% win is a hundred %painPoint% moments. Keep showing up.",
+  "Not me %action% again... tell me I'm not alone. %emoji%",
+  "If you're a %persona%, you NEED to know this about %topic%.",
+  "Plot twist: %topic% isn't as hard as everyone makes it seem.",
+  "%topic% szn is officially here. Who's with me? %emoji%",
+  "Real talk: %painPoint% taught me more than any win ever did.",
+  "Tag a %persona% who needs to see this. %emoji%",
+  "Small steps. Big %topic% energy. %emoji%",
+  "Here's your daily reminder to keep %action% — you're doing great."
+];
+
+const ideaTemplates = [
+  "Day in the life of a %persona%",
+  "Top %number% %topic% mistakes beginners make",
+  "Behind the scenes of %action%",
+  "%number% myths about %topic% — debunked",
+  "What I wish I knew before I started %action%",
+  "Rate my followers' %topic% — duet/comment idea",
+  "Get ready with me while we talk about %topic%",
+  "Things I'd tell my younger self about %topic%",
+  "%number% things every %persona% needs",
+  "Q&A: answering your questions about %topic%",
+  "My %topic% routine — start to finish",
+  "Reacting to common advice about %painPoint%",
+  "%number% signs you might be %painPoint% (and what to do)",
+  "A week of %action% — results & reflections",
+  "Trying a viral %topic% trend so you don't have to"
+];
+
+const bioTemplates = [
+  "%emoji% %adjective% %persona% | %tagline%",
+  "%adjective% %persona% turning %painPoint% into %action% %emoji%",
+  "%emoji% Helping you with %topic% | DM for collabs",
+  "%persona% | %adjective% | %tagline% %emoji%",
+  "Just a %adjective% %persona% sharing %topic% %emoji%",
+  "%emoji% %tagline% | %persona% based wherever the wifi is",
+  "Turning %painPoint% into %action%, one post at a time %emoji%"
+];
+
+/* ---------------- LOGIC ---------------- */
+let activeTab = "hook";
+let lastOutput = "";
+
+const templateMap = { hook: hookTemplates, caption: captionTemplates, idea: ideaTemplates, bio: bioTemplates };
+
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function fillTemplate(tpl, nicheKey){
+  const n = niches[nicheKey];
+  let out = tpl;
+  out = out.replaceAll("%topic%", pick(n.topics));
+  out = out.replaceAll("%action%", pick(n.actions));
+  out = out.replaceAll("%painPoint%", pick(n.painPoints));
+  out = out.replaceAll("%persona%", pick(n.personas));
+  out = out.replaceAll("%adjective%", pick(n.adjectives));
+  out = out.replaceAll("%number%", pick(numbers));
+  out = out.replaceAll("%emoji%", pick(emojis));
+  out = out.replaceAll("%tagline%", pick(taglines));
+  return out;
+}
+
+function generate(){
+  const nicheKey = document.getElementById("nicheSelect").value;
+  const n = niches[nicheKey];
+  let result;
+
+  if(activeTab === "caption"){
+    const tpl = pick(captionTemplates);
+    const tags = shuffle([...n.hashtags]).slice(0, 8).join(" ");
+    result = fillTemplate(tpl, nicheKey) + "\n\n" + tags;
+  } else {
+    let attempts = 0;
+    do {
+      const tpl = pick(templateMap[activeTab]);
+      result = fillTemplate(tpl, nicheKey);
+      attempts++;
+    } while(result === lastOutput && attempts < 6);
+  }
+
+  lastOutput = result;
+  const out = document.getElementById("output");
+  out.textContent = result;
+  out.classList.remove("empty");
+}
+
+function shuffle(arr){
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i+1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 1600);
+}
+
+/* ---------------- INIT ---------------- */
+function populateNicheSelect(){
+  const sel = document.getElementById("nicheSelect");
+  sel.innerHTML = "";
+  Object.keys(niches).forEach(key=>{
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = niches[key].label;
+    sel.appendChild(opt);
+  });
+}
+
+document.querySelectorAll(".tab").forEach(tabEl=>{
+  tabEl.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    tabEl.classList.add("active");
+    activeTab = tabEl.dataset.tab;
+    lastOutput = "";
+    const out = document.getElementById("output");
+    out.textContent = "Tap Generate to get your first result.";
+    out.classList.add("empty");
+  });
+});
+
+document.getElementById("genBtn").addEventListener("click", generate);
+document.getElementById("anotherBtn").addEventListener("click", generate);
+
+document.getElementById("copyBtn").addEventListener("click", ()=>{
+  const text = document.getElementById("output").textContent;
+  if(!text || document.getElementById("output").classList.contains("empty")){
+    showToast("Generate something first!");
+    return;
+  }
+  navigator.clipboard.writeText(text).then(()=> showToast("Copied to clipboard!"))
+    .catch(()=> showToast("Couldn't copy — select & copy manually"));
+});
+
+populateNicheSelect();
+</script>
+</body>
+</html>
